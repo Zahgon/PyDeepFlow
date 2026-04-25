@@ -41,9 +41,7 @@ class Regularization:
         Returns:
             list: The updated list of weight matrices after applying L2 regularization.
         """
-        for i in range(len(weights)):
-            weights[i] -= (self.l2_lambda * weights[i]) / X_shape[0]
-        return weights
+        pass
 
     def apply_dropout(self, A, training=True):
         """

@@ -70,14 +70,7 @@ def load_wine(return_X_y=False,as_frame=False):
     ----------
     Bunch or (data, target) or DataFrame.
     """
-
-    bunch = load_dataset("https://archive.ics.uci.edu/ml/machine-learning-databases/wine-quality/winequality-red.csv",descr="Wine Quality Dataset")
-
-    if return_X_y:
-        return bunch.data,bunch.target
-    if as_frame:
-        return bunch.frame
-    return bunch
+    pass
 
 
 def load_digits(return_X_y=False,as_frame=False):
@@ -93,11 +86,4 @@ def load_digits(return_X_y=False,as_frame=False):
     ----------
     Bunch or (data, target) or DataFrame.
     """
-
-    bunch = load_dataset("https://archive.ics.uci.edu/ml/machine-learning-databases/optdigits/optdigits.tra",descr="Optical Recognition of Handwritten Digits Dataset")
-
-    if return_X_y:
-        return bunch.data,bunch.target
-    if as_frame:
-        return bunch.frame
-    return bunch
+    pass

@@ -31,13 +31,7 @@ class GridSearchCV:
         Returns:
             float: The computed score for the specified scoring metric.
         """
-        if self.scoring == 'accuracy':
-            return results['accuracy']
-        elif self.scoring == 'loss':
-            # Lower loss is better, so negate it for consistency
-            return -results['loss']
-        else:
-            raise ValueError(f"Unsupported scoring method: {self.scoring}")
+        pass
 
     def fit(self, X, y):
         """
@@ -47,35 +41,4 @@ class GridSearchCV:
             X (array-like): Feature data.
             y (array-like): Target data.
         """
-        # Generate all combinations of parameters
-        param_names = list(self.param_grid.keys())
-        param_values = [self.param_grid[name] for name in param_names]
-        param_combinations = list(product(*param_values))
-
-        cross_validator = CrossValidator(n_splits=self.cv)
-
-        for params in param_combinations:
-            params_dict = dict(zip(param_names, params))
-            print(f"Testing parameters: {params_dict}")
-            
-            fold_scores = []
-            # Iterating over the pre-defined folds
-            for train_index, val_index in cross_validator.split(X, y):
-                X_train, X_val = X[train_index], X[val_index]
-                y_train, y_val = y[train_index], y[val_index]
-                
-                model = self.model_class(X_train, y_train, **params_dict)
-                model.fit(epochs=10)
-                
-                results = model.evaluate(X_val, y_val, metrics=[self.scoring])
-                fold_scores.append(self._get_score(results))
-
-            avg_score = np.mean(fold_scores)
-            print(f"Average score for parameters {params_dict}: {avg_score:.4f}\n")
-            
-            # Update best score and parameters if applicable
-            if avg_score > self.best_score:
-                self.best_score = avg_score
-                self.best_params = params_dict
-
-        print(f"Best parameters: {self.best_params} with score: {self.best_score:.4f}")
+        pass

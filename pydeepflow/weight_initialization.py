@@ -813,63 +813,7 @@ class WeightInitializer:
         >>> b.shape
         (32,)
         """
-        # Determine which initialization method to use
-        if self.mode == 'auto':
-            method = self.get_method_for_activation(activation)
-        elif self.mode == 'manual':
-            if isinstance(self.method, list):
-                # Layer-specific initialization (will be used in task 9)
-                if self.layer_index < len(self.method):
-                    method = self.method[self.layer_index]
-                else:
-                    raise ValueError(
-                        f"Layer index {self.layer_index} exceeds method list length {len(self.method)}"
-                    )
-            else:
-                method = self.method
-        else:
-            raise ValueError(f"Invalid mode '{self.mode}'. Must be 'auto' or 'manual'.")
-        
-        # Initialize weights using the selected method
-        # Conv layer shape: (kernel_h, kernel_w, in_channels, out_channels)
-        shape = (kernel_h, kernel_w, in_channels, out_channels)
-        try:
-            weight_tensor = get_weight_initializer(method, shape)
-        except ValueError as e:
-            raise ValueError(
-                f"Failed to initialize conv layer {self.layer_index} with method '{method}': {str(e)}"
-            )
-        
-        # Validate for numerical stability
-        if np.isnan(weight_tensor).any() or np.isinf(weight_tensor).any():
-            raise RuntimeError(
-                f"Conv weight initialization produced invalid values (NaN or Inf) "
-                f"for layer {self.layer_index} using method '{method}'"
-            )
-        
-        # Initialize biases
-        bias_value = self.get_bias_value(activation)
-        bias_vector = np.full(out_channels, bias_value)
-        
-        # Create metadata
-        fan_in, fan_out = calculate_fan(shape)
-        scale = calculate_scale(method, fan_in, fan_out)
-        metadata = InitializationMetadata(
-            layer_index=self.layer_index,
-            layer_type='conv',
-            method=method,
-            activation=activation,
-            shape=shape,
-            bias_value=bias_value,
-            fan_in=fan_in,
-            fan_out=fan_out,
-            scale=scale
-        )
-        
-        # Increment layer index for next layer
-        self.layer_index += 1
-        
-        return weight_tensor, bias_vector, metadata
+        pass
 
 
 # Temporary stub functions for backward compatibility

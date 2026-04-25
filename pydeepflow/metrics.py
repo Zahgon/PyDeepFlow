@@ -14,10 +14,7 @@ def accuracy(y_true, y_pred, total_samples):
     Returns:
         float: The accuracy score.
     """
-    true_positives = np.sum(np.logical_and(y_pred == 1, y_true == 1))
-    true_negatives = np.sum(np.logical_and(y_pred == 0, y_true == 0))
-    accuracy = (true_positives + true_negatives) / total_samples
-    return accuracy
+    pass
 
 def precision_score(y_true, y_pred):
     """
@@ -99,7 +96,7 @@ def mean_absolute_error(y_true, y_pred):
     """
     Calculates the Mean Absolute Error (MAE).
 
-    MAE = (1/n) * Σ|y_true - y_pred|
+    MAE = (1/n) * Î£|y_true - y_pred|
 
     Parameters
     ----------
@@ -119,7 +116,7 @@ def mean_squared_error(y_true, y_pred):
     """
     Calculates the Mean Squared Error (MSE).
 
-    MSE = (1/n) * Σ(y_true - y_pred)^2
+    MSE = (1/n) * Î£(y_true - y_pred)^2
 
     Parameters
     ----------
@@ -139,7 +136,7 @@ def r2_score(y_true, y_pred):
     """
     Calculates the R-squared (coefficient of determination) regression score.
 
-    R^2 = 1 - (Σ(y_true - y_pred)^2) / (Σ(y_true - y_mean)^2)
+    R^2 = 1 - (Î£(y_true - y_pred)^2) / (Î£(y_true - y_mean)^2)
 
     Parameters
     ----------
@@ -161,7 +158,7 @@ def root_mean_squared_error(y_true, y_pred):
     """
     Calculates the Root Mean Squared Error (RMSE).
 
-    RMSE = sqrt((1/n) * Σ(y_true - y_pred)^2)
+    RMSE = sqrt((1/n) * Î£(y_true - y_pred)^2)
 
     Parameters
     ----------

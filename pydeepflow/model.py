@@ -32,33 +32,7 @@ def get_im2col_indices(X_shape, filter_height, filter_width, padding=0, stride=1
     """
     Creates indices to use with fancy indexing to get column matrix from a 4D tensor (N, H, W, C).
     """
-    N, H, W, C = X_shape
-    Fh, Fw = filter_height, filter_width
-
-    # Calculate output dimensions
-    H_out = (H + 2 * padding - Fh) // stride + 1
-    W_out = (W + 2 * padding - Fw) // stride + 1
-    
-    # Check if dimensions are valid (no fractional output size)
-    if not isinstance(H_out, int) or not isinstance(W_out, int):
-        raise ValueError("Invalid stride or filter size for input dimensions.")
-
-    # Indices of the output grid
-    i0 = np.repeat(np.arange(Fh), Fw)
-    i1 = np.tile(np.arange(Fw), Fh)
-    
-    # Indices in the original padded image
-    i = i0.reshape(-1, 1) + np.arange(H_out) * stride
-    j = i1.reshape(-1, 1) + np.arange(W_out) * stride
-
-    # Indices for all filters, rows, columns, and channels
-    k = np.repeat(np.arange(C), Fh * Fw).reshape(-1, 1)
-    
-    # Repeat and tile for the output feature map size
-    i = np.repeat(i, W_out, axis=1)
-    j = np.tile(j, H_out).reshape(i.shape)
-
-    return (k, i, j)
+    pass
 
 def im2col_indices(X, filter_height, filter_width, padding=0, stride=1):
     """
@@ -101,39 +75,7 @@ def col2im_indices(cols, X_shape, filter_height, filter_width, padding=0, stride
     """
     Inverse of im2col. Converts columns back to the image shape. Returns shape (N, H, W, C).
     """
-    N, H, W, C = X_shape
-    Fh, Fw = filter_height, filter_width
-
-    H_out = (H + 2 * padding - Fh) // stride + 1
-    W_out = (W + 2 * padding - Fw) // stride + 1
-
-    # Initialize gradient container
-    if padding > 0:
-        H_padded = H + 2 * padding
-        W_padded = W + 2 * padding
-        X_grad = np.zeros((N, H_padded, W_padded, C))
-    else:
-        X_grad = np.zeros(X_shape)
-
-    # Reshape cols back to (N, H_out, W_out, Fh * Fw * C)
-    cols_reshaped = cols.reshape(N, H_out, W_out, Fh * Fw * C)
-
-    # Scatter-add contributions back to input positions
-    col_idx = 0
-    for y in range(Fh):
-        y_max = y + stride * H_out
-        for x in range(Fw):
-            x_max = x + stride * W_out
-            # Extract gradients for this filter position across all channels
-            grad_patch = cols_reshaped[:, :, :, col_idx * C:(col_idx + 1) * C]
-            # Accumulate to the correct positions in the gradient
-            X_grad[:, y:y_max:stride, x:x_max:stride, :] += grad_patch
-            col_idx += 1
-
-    # Remove padding if it was added
-    if padding > 0:
-        return X_grad[:, padding:-padding, padding:-padding, :]
-    return X_grad
+    pass
 
 
 # ====================================================================
@@ -248,29 +190,7 @@ class ConvLayer:
 
     def backward(self, dOut):
         """ dOut shape: (N, H_out, W_out, out_channels) """
-        X_shape, X_col, W, b = self.cache
-        
-        # flatten dOut to columns: (N*H_out*W_out, out_channels)
-        dOut_col = dOut.reshape(-1, self.out_channels)
-
-        # bias gradient: sum over batch and spatial dims -> shape (out_channels,)
-        db = self.device.sum(dOut, axis=(0, 1, 2))
-
-        # weight gradient: X_col.T @ dOut_col -> (Fh*Fw*C_prev, out_channels)
-        dW_col = self.device.dot(X_col.T, dOut_col)
-        dW = dW_col.reshape(self.Fh, self.Fw, self.in_channels, self.out_channels)
-
-        # store grads correctly
-        self.grads = {'dW': dW, 'db': db}
-
-        # input gradient: dX_col = dOut_col @ W_col.T
-        W_col = W.reshape(-1, self.out_channels)
-        dX_col = self.device.dot(dOut_col, W_col.T)
-
-        # convert columns back to image gradient
-        dX = col2im_indices(dX_col, X_shape, self.Fh, self.Fw, self.padding, self.stride)
-
-        return dX
+        pass
 
 
 class Flatten:
@@ -288,8 +208,7 @@ class Flatten:
         return X.reshape(X.shape[0], -1)
 
     def backward(self, dOut):
-        original_shape = self.cache
-        return dOut.reshape(original_shape)
+        pass
 
 class MaxPooling2D:
     """A Max Pooling layer for 2D inputs."""
@@ -322,20 +241,7 @@ class MaxPooling2D:
         return out
 
     def backward(self, dOut):
-        X = self.cache['X']
-        N, H, W, C = X.shape
-        _, out_h, out_w, _ = dOut.shape
-        dX = np.zeros_like(X)
-        for n in range(N):
-            for c in range(C):
-                for i in range(out_h):
-                    for j in range(out_w):
-                        h_start, h_end = i * self.stride, i * self.stride + self.pool_height
-                        w_start, w_end = j * self.stride, j * self.stride + self.pool_width
-                        window = X[n, h_start:h_end, w_start:w_end, c]
-                        mask = (window == np.max(window))
-                        dX[n, h_start:h_end, w_start:w_end, c] += mask * dOut[n, i, j, c]
-        return dX
+        pass
 
 class AveragePooling2D:
     """An Average Pooling layer for 2D inputs."""
@@ -368,17 +274,7 @@ class AveragePooling2D:
         return out
 
     def backward(self, dOut):
-        X_shape = self.cache['X_shape']
-        _, out_h, out_w, _ = dOut.shape
-        dX = np.zeros(X_shape)
-        pool_area = self.pool_height * self.pool_width
-        for i in range(out_h):
-            for j in range(out_w):
-                h_start, h_end = i * self.stride, i * self.stride + self.pool_height
-                w_start, w_end = j * self.stride, j * self.stride + self.pool_width
-                grad = dOut[:, i, j, :][:, np.newaxis, np.newaxis, :]
-                dX[:, h_start:h_end, w_start:w_end, :] += grad / pool_area
-        return dX
+        pass
 
 
 # ====================================================================
@@ -613,54 +509,7 @@ class Multi_Layer_ANN:
             clip_value (float, optional): The value to clip gradients to, preventing exploding gradients.
                                           Defaults to None.
         """
-        # Calculate the error in the output layer
-        output_error = activations[-1] - y
-        d_output = output_error * activation_derivative(activations[-1], self.output_activation, self.device)
-
-        # Backpropagate through the network
-        deltas = [d_output]
-        for i in reversed(range(len(self.weights) - 1)):
-            error = self.device.dot(deltas[-1], self.weights[i + 1].T)
-            if self.use_batch_norm:
-                error = self.batch_norm_layers[i].backprop(Z_values[i], error, learning_rate)
-            delta = error * activation_derivative(activations[i + 1], self.activations[i], self.device)
-            deltas.append(delta)
-
-        deltas.reverse()
-
-        # Update weights and biases with L2 regularization
-        gradient = {'weights': [], 'biases': []}
-        for i in range(len(self.weights)):
-            grad_weights = self.device.dot(activations[i].T, deltas[i])
-            grad_biases = self.device.sum(deltas[i], axis=0, keepdims=True)
-
-            # Clip gradients if clip_value is specified
-            if clip_value is not None:
-                # Clip weights gradients
-                grad_weights_norm = self.device.norm(grad_weights)
-                if grad_weights_norm > clip_value:
-                    grad_weights = grad_weights * (clip_value / grad_weights_norm)
-
-                # Clip bias gradients
-                grad_biases_norm = self.device.norm(grad_biases)
-                if grad_biases_norm > clip_value:
-                    grad_biases = grad_biases * (clip_value / grad_biases_norm)
-
-            gradient['weights'].append(grad_weights)
-            gradient['biases'].append(grad_biases)
-
-        if self.optimizer:
-            params = self.weights + self.biases
-            grads = gradient['weights'] + gradient['biases']
-            self.optimizer.update(params, grads)
-        else:
-            for i in range(len(self.weights)):
-                self.weights[i] -= gradient['weights'][i] * learning_rate
-                self.biases[i] -= gradient['biases'][i] * learning_rate
-
-        # Apply L2 regularization to the weights
-        for i in range(len(self.weights)):
-            self.weights[i] -= learning_rate * self.regularization.apply_l2_regularization(self.weights[i], learning_rate, X.shape)
+        pass
 
     def fit(self, epochs=100, learning_rate=0.01, generator=None, steps_per_epoch=None, lr_scheduler=None,
             early_stop=None, X_val=None, y_val=None, checkpoint=None, verbose=False, clipping_threshold=None):
@@ -680,117 +529,7 @@ class Multi_Layer_ANN:
             verbose (bool, optional): If True, prints training progress. Defaults to False.
             clipping_threshold (float, optional): The value for gradient clipping. Defaults to None.
         """
-        if early_stop and (X_val is None or y_val is None):
-            raise ValueError("Validation set (X_val, y_val) is required for early stopping.")
-
-        if generator and not isinstance(generator, ImageDataGenerator):
-            raise TypeError("`generator` must be an instance of ImageDataGenerator or None.")
-
-        if generator and steps_per_epoch is None:
-            raise ValueError("`steps_per_epoch` must be specified when using a generator.")
-
-        # Determine number of epochs based on input
-        num_epochs = epochs if epochs is not None else 100  # Default epochs if none provided
-
-        for epoch in tqdm(range(num_epochs), desc="Training Progress", ncols=100, ascii="░▒█", colour='green',
-                          disable=not verbose):
-            start_time = time.time()
-            current_lr = lr_scheduler.get_lr(epoch) if lr_scheduler else learning_rate
-
-            epoch_train_loss = 0.0
-            epoch_train_accuracy = 0.0
-
-            # --- Training Loop ---
-            if generator:
-                # Training with Data Generator
-                for step in range(steps_per_epoch):
-                    X_batch, y_batch = next(generator)
-                    X_batch_device = self.device.array(X_batch)
-                    y_batch_device = self.device.array(y_batch)
-
-                    self.training = True
-                    activations, Z_values = self.forward_propagation(X_batch_device)
-                    self.backpropagation(X_batch_device, y_batch_device, activations, Z_values, current_lr,
-                                         clip_value=clipping_threshold)
-                    self.training = False
-
-                    # Calculate batch metrics
-                    loss = self.loss_func(y_batch_device, activations[-1], self.device)
-                    # Convert to numpy for accuracy calculation if needed
-                    preds_np = self.device.asnumpy(activations[-1])
-                    y_batch_np = self.device.asnumpy(y_batch_device)
-                    accuracy = np.mean(np.argmax(preds_np, axis=1) == np.argmax(y_batch_np,
-                                                                                axis=1)) if self.output_activation != 'sigmoid' else np.mean(
-                        (preds_np >= 0.5).astype(int) == y_batch_np)
-
-                    epoch_train_loss += loss
-                    epoch_train_accuracy += accuracy
-
-                # Average metrics over steps
-                train_loss = epoch_train_loss / steps_per_epoch
-                train_accuracy = epoch_train_accuracy / steps_per_epoch
-
-            else:
-                # Standard Training (without generator)
-                self.training = True
-                activations, Z_values = self.forward_propagation(self.X_train)
-                self.backpropagation(self.X_train, self.y_train, activations, Z_values, current_lr,
-                                     clip_value=clipping_threshold)
-                self.training = False
-
-                train_loss = self.loss_func(self.y_train, activations[-1], self.device)
-                preds_np = self.device.asnumpy(activations[-1])
-                y_train_np = self.device.asnumpy(self.y_train)
-                train_accuracy = np.mean(np.argmax(preds_np, axis=1) == np.argmax(y_train_np,
-                                                                                  axis=1)) if self.output_activation != 'sigmoid' else np.mean(
-                    (preds_np >= 0.5).astype(int) == y_train_np)
-
-            # Store history
-            self.history['train_loss'].append(train_loss)
-            self.history['train_accuracy'].append(train_accuracy)
-
-            # --- Validation Step ---
-            val_loss = None
-            val_accuracy = None
-            if X_val is not None and y_val is not None:
-                X_val_device = self.device.array(X_val)
-                y_val_device = self.device.array(y_val)
-                val_activations, _ = self.forward_propagation(X_val_device)
-                val_loss = self.loss_func(y_val_device, val_activations[-1], self.device)
-
-                val_preds_np = self.device.asnumpy(val_activations[-1])
-                # Ensure y_val is numpy for comparison
-                y_val_np = y_val if isinstance(y_val, np.ndarray) else self.device.asnumpy(y_val_device)
-
-                val_accuracy = np.mean(np.argmax(val_preds_np, axis=1) == np.argmax(y_val_np,
-                                                                                    axis=1)) if self.output_activation != 'sigmoid' else np.mean(
-                    (val_preds_np >= 0.5).astype(int) == y_val_np)
-
-                self.history['val_loss'].append(val_loss)
-                self.history['val_accuracy'].append(val_accuracy)
-
-                # Checkpoint saving
-                if checkpoint is not None:
-                    if checkpoint.should_save(epoch, val_loss):
-                        checkpoint.save_weights(epoch, self.weights, self.biases, val_loss)
-
-                # Early stopping check
-                if early_stop:
-                    early_stop(val_loss)
-                    if early_stop.early_stop:
-                        print(f"\nEarly stopping triggered at epoch {epoch + 1}")
-                        break  # Exit epoch loop
-
-            # --- Verbose Output ---
-            if verbose:  # Print at the end of each epoch
-                log_msg = f"\rEpoch {epoch + 1}/{num_epochs} - loss: {train_loss:.4f} - accuracy: {train_accuracy:.4f}"
-                if val_loss is not None:
-                    log_msg += f" - val_loss: {val_loss:.4f} - val_accuracy: {val_accuracy:.4f}"
-                log_msg += f" - lr: {current_lr:.6f} "
-                # Use print instead of sys.stdout.write for tqdm compatibility
-                tqdm.write(log_msg)
-
-        print("\nTraining Completed!")
+        pass
 
     def predict(self, X):
         """
@@ -870,9 +609,7 @@ class Multi_Layer_ANN:
         Args:
             checkpoint_path (str): The path to the checkpoint file.
         """
-        print(f"Loading model weights from {checkpoint_path}")
-        checkpoint = ModelCheckpoint(checkpoint_path)
-        self.weights, self.biases = checkpoint.load_weights()
+        pass
 
     def save_model(self, file_path):
         """
@@ -883,15 +620,7 @@ class Multi_Layer_ANN:
         Args:
             file_path (str): The path to the file where the model will be saved.
         """
-        model_data = {
-            'weights': [w.tolist() for w in self.weights],
-            'biases': [b.tolist() for b in self.biases],
-            'layers': self.layers,
-            'activations': self.activations,
-            'output_activation': self.output_activation
-        }
-        np.save(file_path, model_data)
-        print(f"Model saved to {file_path}")
+        pass
 
     def load_model(self, file_path):
         """
@@ -902,13 +631,7 @@ class Multi_Layer_ANN:
         Args:
             file_path (str): The path to the file from which to load the model.
         """
-        model_data = np.load(file_path, allow_pickle=True).item()
-        self.weights = [self.device.array(w) for w in model_data['weights']]
-        self.biases = [self.device.array(b) for b in model_data['biases']]
-        self.layers = model_data['layers']
-        self.activations = model_data['activations']
-        self.output_activation = model_data['output_activation']
-        print(f"Model loaded from {file_path}")
+        pass
 
     def summary(self):
         """
@@ -922,16 +645,7 @@ class Multi_Layer_ANN:
         - Estimated memory usage
         - Model configuration details
         """
-        introspector = create_introspector(self)
-        layer_info = introspector.get_layer_info()
-        param_counts = introspector.calculate_parameters()
-        memory_usage = introspector.estimate_memory_usage()
-        configuration = introspector.get_model_configuration()
-        
-        summary_text = ModelSummaryFormatter.format_summary(
-            layer_info, param_counts, memory_usage, configuration, "Multi_Layer_ANN"
-        )
-        print(summary_text)
+        pass
 
     def get_model_info(self):
         """
@@ -947,16 +661,7 @@ class Multi_Layer_ANN:
                 - memory_usage: Estimated memory usage in MB
                 - configuration: Model configuration details
         """
-        introspector = create_introspector(self)
-        layer_info = introspector.get_layer_info()
-        param_counts = introspector.calculate_parameters()
-        memory_usage = introspector.estimate_memory_usage()
-        configuration = introspector.get_model_configuration()
-        
-        return ModelSummaryFormatter.format_model_info(
-            layer_info, param_counts, memory_usage, configuration
-        )
-        return introspector.get_model_info()
+        pass
 
     def get_initialization_info(self):
         """
@@ -999,7 +704,7 @@ class Multi_Layer_ANN:
         - Verifying that appropriate initialization methods were selected
         - Documenting model architecture for reproducibility
         """
-        return self.init_metadata
+        pass
 
     def _validate_inputs(self, X_train, Y_train, hidden_layers, activations, loss, 
                         l2_lambda, dropout_rate, optimizer, learning_rate, epochs, batch_size, initial_weights):
@@ -1025,284 +730,44 @@ class Multi_Layer_ANN:
             ValueError: If any input parameter is invalid
             TypeError: If input types are incorrect
         """
-        # Validate X_train
-        self._validate_training_data(X_train, "X_train")
-        
-        # Validate Y_train  
-        self._validate_training_data(Y_train, "Y_train")
-        
-        # Validate data compatibility
-        self._validate_data_compatibility(X_train, Y_train)
-        
-        # Validate hidden layers
-        self._validate_hidden_layers(hidden_layers)
-        
-        # Validate activations
-        self._validate_activations(activations, hidden_layers)
-        
-        # Validate loss function
-        self._validate_loss_function(loss)
-        
-        # Validate regularization parameters
-        self._validate_regularization_params(l2_lambda, dropout_rate)
-        
-        # Validate optimizer
-        self._validate_optimizer(optimizer)
-
-        # Validate the training parameters
-        self._validate_training_hyperparameters(learning_rate, epochs, batch_size, X_train)
-        
-        # Validate initial weights parameter
-        self._validate_initial_weights(initial_weights)
+        pass
 
     def _validate_training_data(self, data, data_name):
         """Validate training data (X_train or Y_train)."""
-        # Check if data exists
-        if data is None:
-            raise ValueError(f"{data_name} cannot be None")
-            
-        # Convert to numpy array if not already
-        try:
-            data_array = np.asarray(data)
-        except Exception as e:
-            raise TypeError(f"{data_name} must be convertible to numpy array. Error: {e}")
-        
-        # Check if empty
-        if data_array.size == 0:
-            raise ValueError(f"{data_name} cannot be empty")
-            
-        # Check for valid dimensions (1D or 2D)
-        if data_array.ndim == 0:
-            raise ValueError(f"{data_name} must be at least 1_dimensional")
-        elif data_array.ndim > 2:
-            raise ValueError(f"{data_name} must be 1D or 2D array, got {data_array.ndim}D")
-            
-        # Check for numeric data
-        if not np.issubdtype(data_array.dtype, np.number):
-            raise TypeError(f"{data_name} must contain numeric data, got dtype: {data_array.dtype}")
-            
-        # Check for NaN values
-        if np.isnan(data_array).any():
-            nan_indices = np.where(np.isnan(data_array))
-            if len(nan_indices[0]) <= 10:  # Show first 10 NaN locations
-                locations = list(zip(*nan_indices))
-                raise ValueError(f"{data_name} contains NaN values at indices: {locations}")
-            else:
-                raise ValueError(f"{data_name} contains {np.isnan(data_array).sum()} NaN values")
-                
-        # Check for infinite values
-        if np.isinf(data_array).any():
-            inf_indices = np.where(np.isinf(data_array))
-            if len(inf_indices[0]) <= 10:  # Show first 10 inf locations
-                locations = list(zip(*inf_indices))
-                raise ValueError(f"{data_name} contains infinite values at indices: {locations}")
-            else:
-                raise ValueError(f"{data_name} contains {np.isinf(data_array).sum()} infinite values")
+        pass
 
     def _validate_data_compatibility(self, X_train, Y_train):
         """Validate that X_train and Y_train are compatible."""
-        X_array = np.asarray(X_train)
-        Y_array = np.asarray(Y_train)
-        
-        # Check sample count compatibility
-        if X_array.shape[0] != Y_array.shape[0]:
-            raise ValueError(f"X_train and Y_train must have the same number of samples. "
-                           f"Got X_train: {X_array.shape[0]}, Y_train: {Y_array.shape[0]}")
-                           
-        # Check minimum sample count
-        if X_array.shape[0] < 2:
-            raise ValueError(f"Need at least 2 samples for training, got {X_array.shape[0]}")
-            
-        # Validate feature count
-        if X_array.ndim == 2 and X_array.shape[1] == 0:
-            raise ValueError("X_train must have at least 1 feature")
-            
-        # Validate target format for classification
-        if Y_array.ndim == 2:
-            if Y_array.shape[1] == 0:
-                raise ValueError("Y_train must have at least 1 output dimension")
-            # Check for valid one-hot encoding
-            if Y_array.shape[1] > 1:
-                # Should be one-hot encoded for multi-class
-                row_sums = np.sum(Y_array, axis=1)
-                if not np.allclose(row_sums, 1.0):
-                    raise ValueError("For multi-class classification, Y_train should be one-hot encoded "
-                                   "(each row should sum to 1)")
+        pass
 
     def _validate_hidden_layers(self, hidden_layers):
         """Validate hidden layer configuration."""
-        if not isinstance(hidden_layers, (list, tuple)):
-            raise TypeError(f"hidden_layers must be a list or tuple, got {type(hidden_layers)}")
-            
-        if len(hidden_layers) == 0:
-            raise ValueError("hidden_layers cannot be empty. Specify at least one hidden layer.")
-            
-        for i, layer_size in enumerate(hidden_layers):
-            if not isinstance(layer_size, (int, np.integer)):
-                raise TypeError(f"All hidden layer sizes must be integers. "
-                              f"Layer {i} has type {type(layer_size)}")
-                              
-            if layer_size <= 0:
-                raise ValueError(f"All hidden layer sizes must be positive integers. "
-                               f"Layer {i} has size {layer_size}")
-                               
-            if layer_size > 10000:  # Reasonable upper limit
-                raise ValueError(f"Hidden layer size seems too large: {layer_size} neurons in layer {i}. "
-                               f"Consider using smaller layers for better performance.")
+        pass
 
     def _validate_activations(self, activations, hidden_layers):
         """Validate activation functions."""
-        if not isinstance(activations, (list, tuple)):
-            raise TypeError(f"activations must be a list or tuple, got {type(activations)}")
-            
-        if len(activations) != len(hidden_layers):
-            raise ValueError(f"Number of activation functions ({len(activations)}) must match "
-                           f"number of hidden layers ({len(hidden_layers)})")
-                           
-        # Valid activation functions (from activations.py)
-        valid_activations = {
-            'relu', 'leaky_relu', 'prelu', 'elu', 'gelu', 'swish', 'selu',
-            'softplus', 'mish', 'rrelu', 'hardswish', 'sigmoid', 'softsign',
-            'tanh', 'hardtanh', 'hardsigmoid', 'tanhshrink', 'softshrink',
-            'hardshrink', 'softmax'
-        }
-        
-        for i, activation in enumerate(activations):
-            if not isinstance(activation, str):
-                raise TypeError(f"Activation functions must be strings. "
-                              f"Activation {i} has type {type(activation)}")
-                              
-            if activation not in valid_activations:
-                raise ValueError(f"Unsupported activation function '{activation}' at index {i}. "
-                               f"Supported activations: {sorted(valid_activations)}")
+        pass
 
     def _validate_loss_function(self, loss):
         """Validate loss function."""
-        if not isinstance(loss, str):
-            raise TypeError(f"Loss function must be a string, got {type(loss)}")
-            
-        # Valid loss functions (from losses.py)
-        valid_losses = {'binary_crossentropy', 'mse', 'categorical_crossentropy', 'hinge', 'huber'}
-        
-        if loss not in valid_losses:
-            raise ValueError(f"Unsupported loss function '{loss}'. "
-                           f"Supported losses: {sorted(valid_losses)}")
+        pass
 
     def _validate_regularization_params(self, l2_lambda, dropout_rate):
         """Validate regularization parameters."""
-        # Validate L2 lambda
-        if not isinstance(l2_lambda, (int, float, np.number)):
-            raise TypeError(f"l2_lambda must be a number, got {type(l2_lambda)}")
-            
-        if l2_lambda < 0:
-            raise ValueError(f"l2_lambda must be non-negative, got {l2_lambda}")
-            
-        if l2_lambda > 1:
-            raise ValueError(f"l2_lambda seems too large: {l2_lambda}. "
-                           f"Typical values are between 0 and 0.1")
-            
-        # Validate dropout rate
-        if not isinstance(dropout_rate, (int, float, np.number)):
-            raise TypeError(f"dropout_rate must be a number, got {type(dropout_rate)}")
-            
-        if dropout_rate < 0 or dropout_rate >= 1:
-            raise ValueError(f"dropout_rate must be in range [0, 1), got {dropout_rate}")
+        pass
 
     def _validate_optimizer(self, optimizer):
         """Validate optimizer."""
-        # Allow both string names and optimizer objects for backward compatibility
-        if isinstance(optimizer, str):
-            valid_optimizers = {'sgd', 'adam', 'rmsprop'}
-            if optimizer not in valid_optimizers:
-                raise ValueError(f"Unsupported optimizer '{optimizer}'. "
-                               f"Supported optimizers: {sorted(valid_optimizers)}")
-        else:
-            # Check if it's a valid optimizer object
-            from pydeepflow.optimizers import Adam, RMSprop
-            if not isinstance(optimizer, (Adam, RMSprop)) and optimizer != 'sgd':
-                raise TypeError(f"optimizer must be a string or valid optimizer object, got {type(optimizer)}")
+        pass
                 # Note: 'sgd' is handled as string since there's no SGD class
 
     def _validate_training_hyperparameters(self, learning_rate, epochs, batch_size, X_train):
         """Validate training hyperparameters (learning rate, epochs, batch size)."""
-        
-        # Validate learning rate
-        if not isinstance(learning_rate, (int, float, np.number)):
-            raise TypeError(f"learning_rate must be a number, got {type(learning_rate)}")
-            
-        if learning_rate <= 0:
-            raise ValueError(f"learning_rate must be positive, got {learning_rate}")
-            
-        if learning_rate > 1.0:
-            raise ValueError(f"learning_rate seems too large: {learning_rate}. "
-                        f"Typical values are between 0.0001 and 0.1")
-        
-        if learning_rate < 1e-8:
-            raise ValueError(f"learning_rate seems too small: {learning_rate}. "
-                        f"Values below 1e-8 may prevent the model from learning effectively")
-            
-        # Validate epochs
-        if not isinstance(epochs, (int, np.integer)):
-            raise TypeError(f"epochs must be an integer, got {type(epochs)}")
-            
-        if epochs <= 0:
-            raise ValueError(f"epochs must be positive, got {epochs}")
-            
-        if epochs > 10000:
-            raise ValueError(f"epochs seems too large: {epochs}. "
-                        f"Training for more than 10000 epochs is rarely necessary. "
-                        f"Consider using early stopping instead")
-            
-        # Validate batch size
-        if not isinstance(batch_size, (int, np.integer)):
-            raise TypeError(f"batch_size must be an integer, got {type(batch_size)}")
-            
-        if batch_size <= 0:
-            raise ValueError(f"batch_size must be positive, got {batch_size}")
-            
-        # Get number of training samples
-        X_array = np.asarray(X_train)
-        n_samples = X_array.shape[0]
-        
-        # Auto-adjust batch_size if larger than dataset
-        if batch_size > n_samples:
-            import warnings
-            warnings.warn(
-                f"batch_size ({batch_size}) is larger than the number of training samples ({n_samples}). "
-                f"Automatically adjusting batch_size to {n_samples}.",
-                UserWarning
-            )
-            # Store adjusted batch size
-            self.batch_size = n_samples
-        else:
-            self.batch_size = batch_size
-            
-        if batch_size > 1024:
-            raise ValueError(f"batch_size seems too large: {batch_size}. "
-                        f"Typical values are 16, 32, 64, 128, 256, or 512. "
-                        f"Large batch sizes may cause memory issues and poor generalization")
-            
-        # Warning for very small batch sizes (not an error, but good to know)
-        if batch_size == 1 and n_samples >=100:
-            import warnings
-            warnings.warn(
-                f"batch_size of 1 (online learning) with {n_samples} samples "
-                f"may result in very slow and unstable training. "
-                f"Consider using a larger batch size like 16, 32, or 64.",
-                UserWarning,
-                stacklevel=3  # Adjust stacklevel to point to the right caller
-            )
+        pass
 
     def _validate_initial_weights(self, initial_weights):
         """Validate initial weights parameter."""
-        if not isinstance(initial_weights, str):
-            raise TypeError(f"initial_weights must be a string, got {type(initial_weights)}")
-            
-        valid_initial_weights = {'auto', 'he', 'xavier', 'glorot', 'lecun', 'random'}
-        
-        if initial_weights not in valid_initial_weights:
-            raise ValueError(f"Unsupported initial_weights '{initial_weights}'. "
-                           f"Supported values: {sorted(valid_initial_weights)}")
+        pass
 
 # ====================================================================
 # Plotting utilities (UNMODIFIED)
@@ -1315,62 +780,11 @@ class Plotting_Utils:
         headless environments (CI, containers, servers) where GUI backends like
         GTK are unavailable.
         """
-        from matplotlib.figure import Figure
-        from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
-
-        num_metrics = len(metrics)
-        fig = Figure(figsize=(6 * num_metrics, 5))
-        canvas = FigureCanvas(fig)
-
-        if num_metrics == 1:
-            ax = [fig.add_subplot(1, 1, 1)]
-        else:
-            ax = [fig.add_subplot(1, num_metrics, i + 1) for i in range(num_metrics)]
-
-        for i, metric in enumerate(metrics):
-            ax[i].plot(history.get(f'train_{metric}', []), label=f'Train {metric.capitalize()}')
-            if f'val_{metric}' in history:
-                ax[i].plot(history.get(f'val_{metric}', []), label=f'Validation {metric.capitalize()}')
-            ax[i].set_title(f"{metric.capitalize()} over Epochs")
-            ax[i].set_xlabel("Epochs")
-            ax[i].set_ylabel(metric.capitalize())
-            ax[i].legend()
-
-        fig.tight_layout()
-        fig.savefig(figure)
-        # Do not call plt.show() — this avoids GUI backend imports in headless envs
+        pass
+        # Do not call plt.show() â€” this avoids GUI backend imports in headless envs
 
     def plot_learning_curve(self, train_sizes, train_scores, val_scores, figure='learning_curve.png'):
-        from matplotlib.figure import Figure
-        from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
-
-        train_scores_mean = np.mean(train_scores, axis=1)
-        train_scores_std = np.std(train_scores, axis=1)
-        val_scores_mean = np.mean(val_scores, axis=1)
-        val_scores_std = np.std(val_scores, axis=1)
-
-        fig = Figure(figsize=(8, 6))
-        canvas = FigureCanvas(fig)
-        ax = fig.add_subplot(1, 1, 1)
-
-        ax.set_title("Learning Curve")
-        ax.set_xlabel("Training examples")
-        ax.set_ylabel("Score")
-        ax.grid()
-
-        ax.fill_between(train_sizes, train_scores_mean - train_scores_std,
-                             train_scores_mean + train_scores_std, alpha=0.1,
-                             color="r")
-        ax.fill_between(train_sizes, val_scores_mean - val_scores_std,
-                             val_scores_mean + val_scores_std, alpha=0.1, color="g")
-        ax.plot(train_sizes, train_scores_mean, 'o-', color="r",
-                     label="Training score")
-        ax.plot(train_sizes, val_scores_mean, 'o-', color="g",
-                     label="Cross-validation score")
-
-        ax.legend(loc="best")
-        fig.tight_layout()
-        fig.savefig(figure)
+        pass
         # Do not call plt.show() to avoid GUI backend usage
 
 
@@ -1543,90 +957,7 @@ class Multi_Layer_CNN:
         Propagates gradients backward through Dense, Flatten, and Conv layers, updating all parameters.
         Handles ConvLayer and Flatten integration for CNNs.
         """
-        N = X.shape[0]
-
-        # 1. Output Layer Error (dOut = dLoss/dA * dA/dZ)
-        output_error = A_values[-1] - y
-        dOut = output_error * activation_derivative(A_values[-1], self.output_activation, self.device)
-
-        # Gradients are accumulated in this list (must match self.trainable_params order)
-        grads_to_update = []
-
-        # Pointers for traversing Dense layers backwards
-        Z_index = len(Z_values) - 1
-        A_index = len(A_values) - 2  # Previous activation (current is A_values[-1])
-
-        # --- Backward pass through all layers (Dense, Flatten, Conv) ---
-        for i in reversed(range(len(self.layers_list))):
-            layer = self.layers_list[i]
-
-            if isinstance(layer, ConvLayer):
-                # --- ConvLayer backward: computes dW, db, and dIn for previous layer ---
-                dIn = layer.backward(dOut)  # Populates layer.grads
-                # Store Conv gradients (W then b) - insert at beginning to maintain order
-                grads_to_update.insert(0, layer.grads['db'])  # Insert bias first
-                grads_to_update.insert(0, layer.grads['dW'])  # Insert weights second
-                dOut = dIn  # Gradient for the previous layer (Flatten or another Conv)
-
-            elif isinstance(layer, (Flatten, MaxPooling2D, AveragePooling2D)):
-                dIn = layer.backward(dOut)
-                dOut = dIn
-
-            elif isinstance(layer, dict) and 'W' in layer:
-                # --- Dense backward: computes dW, db, and dIn for previous layer ---
-                W_param = layer['W']
-                A_prev = A_values[A_index]
-
-                # 1. Calculate delta (dZ)
-                if i == len(self.layers_list) - 1:  # Output layer
-                    delta = dOut
-                else:
-                    # Hidden Dense layer: Error from next layer already passed in dOut
-                    Z_curr = Z_values[Z_index]
-                    delta = dOut * activation_derivative(Z_curr, layer['activation'], self.device)
-
-                # 2. Compute gradients dW and db
-                dW = self.device.dot(A_prev.T, delta)
-                db = self.device.sum(delta, axis=0, keepdims=True)
-
-                # Store Dense gradients (W then b) - insert at beginning to maintain order
-                grads_to_update.insert(0, db)
-                grads_to_update.insert(0, dW)
-
-                # 3. Calculate dOut for the previous layer (dIn)
-                dOut = self.device.dot(delta, W_param.T)
-
-                Z_index -= 1
-                A_index -= 1
-
-        # 4. Parameter Update (Optimization)
-        # Apply L2 regularization to weights (W) only
-        final_grads = []
-        for i in range(0, len(self.trainable_params), 2):
-            W_param = self.trainable_params[i]
-            b_param = self.trainable_params[i + 1]
-            grad_W = grads_to_update[i]
-            grad_b = grads_to_update[i + 1]
-
-            # L2 for W
-            l2_grad_W = (self.regularization.l2_lambda * W_param) / N
-
-            # Combine gradients
-            final_grads.append(grad_W + l2_grad_W)
-            final_grads.append(grad_b)  # Bias has no L2
-
-            # Apply gradient clipping
-            if clip_value is not None:
-                final_grads[i] = self.regularization.clip_gradient(final_grads[i], clip_value)
-                final_grads[i + 1] = self.regularization.clip_gradient(final_grads[i + 1], clip_value)
-
-        if self.optimizer:
-            # Optimizer updates ALL parameters in self.trainable_params list in place
-            self.optimizer.update(self.trainable_params, final_grads)
-        else:
-            # Standard SGD update
-            for i in range(len(self.trainable_params)):
-                self.trainable_params[i] -= final_grads[i] * learning_rate
+        pass
 
 
     # --- Methods copied from Multi_Layer_ANN and adapted for CNN structure ---
@@ -1634,77 +965,7 @@ class Multi_Layer_CNN:
     def fit(self, epochs=50, learning_rate=0.01, generator=None, steps_per_epoch=None, lr_scheduler=None, early_stop=None, X_val=None, y_val=None,
             checkpoint=None, verbose=False, clipping_threshold=None):
         # Validate training hyperparameters
-        validator = ModelValidator(device=None)
-        batch_size = validator.validate_training_hyperparameters(
-            learning_rate, epochs, 32, self.X_train  # Default batch_size=32 for CNN
-        )
-
-        if early_stop:
-            assert X_val is not None and y_val is not None, "Validation set required for early stopping"
-
-        for epoch in tqdm(range(epochs), desc="Training Progress", ncols=100, ascii="░▒█", colour='green',
-                          disable=not verbose):
-            start_time = time.time()
-
-            if lr_scheduler is not None:
-                current_lr = lr_scheduler.get_lr(epoch)
-            else:
-                current_lr = learning_rate
-
-            self.training = True
-            activations, Z_values = self.forward_propagation(self.X_train)
-            self.backpropagation(self.X_train, self.y_train, activations, Z_values, current_lr,
-                                 clip_value=clipping_threshold)
-            self.training = False
-
-            # metrics
-            train_loss = self.loss_func(self.y_train, activations[-1], self.device)
-            train_accuracy = np.mean((activations[-1] >= 0.5).astype(
-                int) == self.y_train) if self.output_activation == 'sigmoid' else np.mean(
-                np.argmax(activations[-1], axis=1) == np.argmax(self.y_train, axis=1))
-
-            if train_loss is None or train_accuracy is None:
-                print("Warning: train_loss or train_accuracy is None!")
-                continue
-
-            val_loss = val_accuracy = None
-            if X_val is not None and y_val is not None:
-                val_activations, _ = self.forward_propagation(self.device.array(X_val))
-                val_loss = self.loss_func(self.device.array(y_val), val_activations[-1], self.device)
-                val_accuracy = np.mean((val_activations[-1] >= 0.5).astype(
-                    int) == y_val) if self.output_activation == 'sigmoid' else np.mean(
-                    np.argmax(val_activations[-1], axis=1) == np.argmax(y_val, axis=1))
-
-            self.history['train_loss'].append(train_loss)
-            self.history['train_accuracy'].append(train_accuracy)
-            if val_loss is not None:
-                self.history['val_loss'].append(val_loss)
-                self.history['val_accuracy'].append(val_accuracy)
-
-            # NOTE: Checkpoint logic must be adapted if checkpoints save/load structure relies on self.weights/biases
-            # For this MVP fix, we rely on external file saving.
-
-            if verbose and (epoch % 10 == 0):
-                sys.stdout.write(
-                    f"\rEpoch {epoch + 1}/{epochs} | "
-                    f"Train Loss: {train_loss:.4f} | "
-                    f"Accuracy: {train_accuracy:.4f} | "
-                    f"Val Loss: {val_loss:.4f} | "
-                    f"Val Accuracy: {val_accuracy:.4f} | "
-                    f"LR: {current_lr:.6f}  "
-                )
-                sys.stdout.flush()
-
-            if early_stop:
-                early_stop(val_loss)
-                if early_stop.early_stop:
-                    print('\n', "#" * 80)
-                    print(
-                        f"Early stop at epoch {epoch + 1}/{epochs} | Train Loss: {train_loss:.4f} | Train Acc: {train_accuracy:.4f}")
-                    print('#' * 80)
-                    break
-
-        print("Training Completed!")
+        pass
 
     def predict(self, X):
         activations, _ = self.forward_propagation(X)
@@ -1751,23 +1012,12 @@ class Multi_Layer_CNN:
 
     def save_model(self, file_path):
         # NOTE: Saving a complex CNN requires serializing the layers_list and trainable_params
-        model_data = {
-            'trainable_params': [p.tolist() for p in self.trainable_params],
-            'layers_list_config': [layer.get_config() if hasattr(layer, 'get_config') else layer for layer in self.layers_list],
-            'output_dim': self.output_dim,
-            'output_activation': self.output_activation,
-            'loss': self.loss,
-            'l2_lambda': self.regularization.l2_lambda,
-            'dropout_rate': self.regularization.dropout_rate
-        }
-        np.save(file_path, model_data)
-        print(f"CNN Model saved to {file_path}")
+        pass
 
     def load_model(self, file_path):
         # NOTE: Loading requires re-initializing the class and setting parameters
         # This is typically complex, but for Hacktoberfest MVP, we provide a placeholder:
-        print(f"Placeholder: CNN Model loading is complex and requires explicit layer reconstruction.")
-        print(f"Please re-initialize the model and use saved weights.")
+        pass
         
         # Actual implementation requires re-creating layers and re-injecting params
         # This is outside the scope of the immediate fix.
@@ -1780,16 +1030,7 @@ class Multi_Layer_CNN:
         showing convolutional layers, flatten operations, and dense layers with
         their respective parameters and output shapes.
         """
-        introspector = create_introspector(self)
-        layer_info = introspector.get_layer_info()
-        param_counts = introspector.calculate_parameters()
-        memory_usage = introspector.estimate_memory_usage()
-        configuration = introspector.get_model_configuration()
-        
-        summary_text = ModelSummaryFormatter.format_summary(
-            layer_info, param_counts, memory_usage, configuration, "Multi_Layer_CNN"
-        )
-        print(summary_text)
+        pass
 
     def get_model_info(self):
         """
@@ -1802,15 +1043,7 @@ class Multi_Layer_CNN:
                 - memory_usage: Estimated memory usage in MB
                 - configuration: Model configuration details
         """
-        introspector = create_introspector(self)
-        layer_info = introspector.get_layer_info()
-        param_counts = introspector.calculate_parameters()
-        memory_usage = introspector.estimate_memory_usage()
-        configuration = introspector.get_model_configuration()
-        
-        return ModelSummaryFormatter.format_model_info(
-            layer_info, param_counts, memory_usage, configuration
-        )
+        pass
 
 
 # --- END Multi_Layer_CNN ---

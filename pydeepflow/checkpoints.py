@@ -28,21 +28,7 @@ class ModelCheckpoint:
         Returns:
             None
         """
-        
-        # Create the directory if it does not exist
-        if not os.path.exists(self.save_dir):
-            os.makedirs(self.save_dir)  # Create the directory
-
-        checkpoint_path = f"{self.save_dir}/checkpoint_epoch_{epoch}.npz"
-        
-        # Prepare data to save
-        data = {}
-        for i, (w, b) in enumerate(zip(weights, biases)):
-            data[f'weights_layer_{i}'] = w  
-            data[f'biases_layer_{i}'] = b    
-        
-        # Save as .npz file
-        np.savez(checkpoint_path, **data)
+        pass
 
 
     def should_save(self, epoch, metric):
@@ -56,14 +42,6 @@ class ModelCheckpoint:
         Returns:
             bool: True if the model should be saved, False otherwise.
         """
-        if self.save_freq and epoch % self.save_freq == 0:
-            if self.save_best_only:
-                if ("loss" in self.monitor and metric < self.best_metric) or \
-                   ("accuracy" in self.monitor and metric > self.best_metric):
-                    self.best_metric = metric
-                    return True
-            else:
-                return True
-        return False
+        pass
 
     

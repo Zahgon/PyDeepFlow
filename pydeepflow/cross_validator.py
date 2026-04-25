@@ -24,9 +24,7 @@ class CrossValidator:
         Returns:
             generator: A generator yielding train and validation indices.
         """
-        kf = KFold(n_splits=self.n_splits)
-        for train_index, val_index in kf.split(X):
-            yield train_index, val_index
+        pass
 
     def get_metrics(self, y_true, y_pred, metrics):
         """
@@ -40,19 +38,4 @@ class CrossValidator:
         Returns:
             dict: A dictionary containing the requested metrics.
         """
-
-        results={}
-        for metric in metrics:
-            if metric == "accuracy":
-                results['accuracy'] = np.mean(y_true == y_pred)
-
-            elif metric == "precision":
-                results['precision'] = precision_score(y_true,y_pred)
-                
-            elif metric == "recall":
-                results['recall'] = recall_score(y_true,y_pred)
-
-            elif metric == "f1": 
-                results['f1'] = f1_score(y_true,y_pred)
-            
-        return results
+        pass

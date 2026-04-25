@@ -140,7 +140,7 @@ class Device:
         np.ndarray or cp.ndarray
             The element-wise exponential of the input.
         """
-        return cp.exp(x) if self.use_gpu else np.exp(x)
+        pass
 
     def dot(self, a, b):
         """
@@ -228,7 +228,7 @@ class Device:
         np.ndarray or cp.ndarray
             The sum of elements in `x` along the specified axis.
         """
-        return cp.sum(x, axis=axis, keepdims=keepdims) if self.use_gpu else np.sum(x, axis=axis, keepdims=keepdims)
+        pass
 
     def where(self, condition, x, y):
         """
@@ -296,7 +296,7 @@ class Device:
         np.ndarray
             A NumPy array.
         """
-        return cp.asnumpy(x) if self.use_gpu else x
+        pass
 
     def max(self, x, axis=None, keepdims=False):
         """
@@ -316,7 +316,7 @@ class Device:
         np.ndarray or cp.ndarray
             The maximum value(s) in `x` along the specified axis.
         """
-        return cp.max(x, axis=axis, keepdims=keepdims) if self.use_gpu else np.max(x, axis=axis, keepdims=keepdims)
+        pass
     
     def norm(self, x, ord=None, axis=None, keepdims=False):
         """
@@ -342,8 +342,7 @@ class Device:
         float or np.ndarray or cp.ndarray
             Norm of matrix or vector(s).
         """
-
-        return cp.linalg.norm(x, ord=ord, axis=axis, keepdims=keepdims) if self.use_gpu else np.linalg.norm(x, ord=ord, axis=axis, keepdims=keepdims)
+        pass
 
     def ones(self, shape):
         """

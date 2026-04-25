@@ -73,10 +73,4 @@ class BatchNormalization:
         Returns:
             ndarray: The gradient of the loss with respect to the input data Z.
         """
-        dgamma = self.device.sum(dZ * Z, axis=0, keepdims=True)
-        dbeta = self.device.sum(dZ, axis=0, keepdims=True)
-        
-        self.gamma -= learning_rate * dgamma
-        self.beta -= learning_rate * dbeta
-        
-        return dZ
+        pass

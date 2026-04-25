@@ -2,100 +2,88 @@ import numpy as np
 
 # Activation functions
 def _relu(x, device, alpha):
-    return device.maximum(0, x)
+    pass
 def _leaky_relu(x, device, alpha):
-    return device.where(x > 0, x, alpha * x)
+    pass
 def _prelu(x, device, alpha):
-    return device.where(x > 0, x, alpha * x)
+    pass
 def _elu(x, device, alpha):
-    return device.where(x > 0, x, alpha * (device.exp(x) - 1))
+    pass
 def _gelu(x, device, alpha):
-    return 0.5 * x * (1 + device.tanh(device.sqrt(2 / np.pi) * (x + 0.044715 * x ** 3))) 
+    pass
 def _swish(x, device, alpha):
-    return x / (1 + device.exp(-x))
+    pass
 def _selu(x, device, alpha):
-    lam = 1.0507
-    alpha_selu = 1.67326
-    return lam * device.where(x > 0, x, alpha_selu * (device.exp(x) - 1))
+    pass
 def _softplus(x, device, alpha):
-    return device.log(1 + device.exp(x))
+    pass
 def _mish(x, device, alpha):
-    return x * device.tanh(device.log(1 + device.exp(x)))
+    pass
 def _rrelu(x, device, alpha):
-    return device.where(x > 0, x, alpha * x)
+    pass
 def _hardswish(x, device, alpha):
-    return x * device.where(x > 3, 1, device.where(x < -3, 0, (x + 3) / 6))
+    pass
 def _sigmoid(x, device, alpha):
-    return 1 / (1 + device.exp(-x))
+    pass
 def _softsign(x, device, alpha):
-    return x / (1 + device.abs(x))
+    pass
 def _tanh(x, device, alpha):
-    return device.tanh(x)
+    pass
 def _hardtanh(x, device, alpha):
-    return device.where(x > 1, 1, device.where(x < -1, -1, x))
+    pass
 def _hardsigmoid(x, device, alpha):
-    return device.where(x > 1, 1, device.where(x < -1, 0, (x + 1) / 2))
+    pass
 def _tanhshrink(x, device, alpha):
-    return x - device.tanh(x)
+    pass
 def _softshrink(x, device, alpha):
-    return device.where(device.abs(x) > alpha, x - alpha * device.sign(x), 0)
+    pass
 def _hardshrink(x, device, alpha):
-    return device.where(device.abs(x) > alpha, x, 0)
+    pass
 def _softmax(x, device, alpha):
-    exp_x = device.exp(x - device.max(x, axis=-1, keepdims=True))
-    return exp_x / device.sum(exp_x, axis=-1, keepdims=True)
+    pass
 
 
 # Activation Derivatives functions
 def _relu_derivative(x, device, alpha):
-    return device.where(x > 0, 1, 0)
+    pass
 def _leaky_relu_derivative(x, device, alpha):
-    return device.where(x > 0, 1, alpha)
+    pass
 def _prelu_derivative(x, device, alpha):
-    return device.where(x > 0, 1, alpha)
+    pass
 def _elu_derivative(x, device, alpha):
-    return device.where(x > 0, 1, alpha * device.exp(x))
+    pass
 def _gelu_derivative(x, device, alpha):
-    Z = device.sqrt(2 / np.pi) * (x + 0.044715 * (x ** 3))
-    dZ_dx = device.sqrt(2 / np.pi) * (1 + 3 * 0.044715 * (x ** 2))
-    tanh_Z = device.tanh(Z)
-    sech_Z_sq = 1 - tanh_Z**2
-    return 0.5 * (1 + tanh_Z) + 0.5 * x * sech_Z_sq * dZ_dx
+    pass
 def _swish_derivative(x, device, alpha):
-    sigma = 1 / (1 + device.exp(-x))
-    return sigma + x * sigma * (1 - sigma)
+    pass
 def _selu_derivative(x, device, alpha):
-    lam = 1.0507
-    alpha_selu = 1.67326
-    return lam * device.where(x > 0, 1, alpha_selu * device.exp(x))
+    pass
 def _softplus_derivative(x, device, alpha):
-    return 1 / (1 + device.exp(-x))
+    pass
 def _mish_derivative(x, device, alpha):
-    sp = device.log(1 + device.exp(x))
-    tanh_sp = device.tanh(sp)
-    return device.exp(x) * (tanh_sp + x * (1 - tanh_sp ** 2) / sp) / (1 + device.exp(-x))
+    pass
 def _rrelu_derivative(x, device, alpha):
-    return device.where(x > 0, 1, alpha)
+    pass
 def _hardswish_derivative(x, device, alpha):
-    return device.where(x > -3, device.where(x < 3, x / 3 + 0.5, 1), 0)
+    pass
 def _sigmoid_derivative(x, device, alpha):
-    return x * (1 - x)
+    pass
 def _softsign_derivative(x, device, alpha):
-    return 1 / (1 + device.abs(x)) ** 2
+    pass
 def _tanh_derivative(x, device, alpha):
-    return 1 - x ** 2
+    pass
 def _hardtanh_derivative(x, device, alpha):
-    return device.where(device.abs(x) <= 1, 1, 0)
+    pass
 def _hardsigmoid_derivative(x, device, alpha):
-    return device.where(device.abs(x) <= 1, 0.5, 0)
+    pass
 def _tanhshrink_derivative(x, device, alpha):
-    return 1 - device.tanh(x) ** 2
+    pass
 def _softshrink_derivative(x, device, alpha):
-    return device.where(device.abs(x) > alpha, 1, 0)
+    pass
 def _hardshrink_derivative(x, device, alpha):
-    return device.where(device.abs(x) > alpha, 1, 0)
+    pass
 def _softmax_derivative(x, device, alpha):
-    return x * (1 - x)
+    pass
 
 
 

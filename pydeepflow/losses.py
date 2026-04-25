@@ -40,7 +40,7 @@ def binary_crossentropy_derivative(y_true, y_pred, device):
     np.ndarray or cp.ndarray
         The derivative of the binary crossentropy loss with respect to predictions.
     """
-    return -(y_true / (y_pred + 1e-8)) + (1 - y_true) / (1 - y_pred + 1e-8)
+    pass
 
 def mse(y_true, y_pred, device):
     """

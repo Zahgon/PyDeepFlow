@@ -25,14 +25,4 @@ class LearningRateScheduler:
         :param epoch: The current epoch number.
         :return: The learning rate for the current epoch.
         """
-        if self.strategy == "decay":
-            # Exponential decay: LR = initial_lr * (decay_rate ^ epoch)
-            lr = self.initial_lr * (self.decay_rate ** epoch)
-            return max(lr, self.min_lr)  # Ensure the LR doesn't fall below min_lr
-        elif self.strategy == "cyclic":
-            # Cyclic learning rate
-            cycle_position = epoch % self.cycle_length
-            lr = self.min_lr + (self.initial_lr - self.min_lr) * (1 + np.cos(np.pi * cycle_position / self.cycle_length)) / 2
-            return lr
-        else:
-            raise ValueError("Invalid learning rate strategy. Choose 'decay' or 'cyclic'.")
+        pass

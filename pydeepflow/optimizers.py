@@ -31,17 +31,7 @@ class Adam:
             params (list): List of parameters to update.
             grads (list): List of gradients for each parameter.
         """
-        if self.m is None:
-            self.m = [np.zeros_like(p) for p in params]
-            self.v = [np.zeros_like(p) for p in params]
-
-        self.t += 1
-        for i in range(len(params)):
-            self.m[i] = self.beta1 * self.m[i] + (1 - self.beta1) * grads[i]
-            self.v[i] = self.beta2 * self.v[i] + (1 - self.beta2) * (grads[i] ** 2)
-            m_hat = self.m[i] / (1 - self.beta1 ** self.t)
-            v_hat = self.v[i] / (1 - self.beta2 ** self.t)
-            params[i] -= self.learning_rate * m_hat / (np.sqrt(v_hat) + self.epsilon)
+        pass
 
 class RMSprop:
     """
@@ -69,9 +59,4 @@ class RMSprop:
             params (list): List of parameters to update.
             grads (list): List of gradients for each parameter.
         """
-        if self.cache is None:
-            self.cache = [np.zeros_like(p) for p in params]
-
-        for i in range(len(params)):
-            self.cache[i] = self.decay_rate * self.cache[i] + (1 - self.decay_rate) * (grads[i] ** 2)
-            params[i] -= self.learning_rate * grads[i] / (np.sqrt(self.cache[i]) + self.epsilon)
+        pass
